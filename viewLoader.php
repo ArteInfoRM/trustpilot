@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -36,11 +37,12 @@ class TrustpilotViewLoader
         $data_past_orders = $this->getPastOrdersInfo();
         $page_urls = $this->getPageUrls();
         $custom_trustboxes = $this->getCustomTrustBoxes();
+
         return [
             'module' => [
                 'class' => get_class($this),
                 'name' => 'trustpilot',
-                'displayName' => 'Trustpilot reviews'
+                'displayName' => 'Trustpilot reviews',
             ],
             'version' => _PS_VERSION_,
             'plugin_version' => $config->version,
@@ -68,6 +70,7 @@ class TrustpilotViewLoader
         $past_orders = new TrustpilotPastOrders($this->context);
         $info = $past_orders->getPastOrdersInfo();
         $info['basis'] = 'plugin';
+
         return json_encode($info);
     }
 
@@ -85,20 +88,20 @@ class TrustpilotViewLoader
             $category_id = $firstCategory['id_category'];
             $category = new Category($category_id);
             $categorylink = $category->getLink();
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Unable to get category link';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
             $message = 'Unable to get category link';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
 
         try {
             $product = $this->getFirstProduct();
             if (!empty($product)) {
-                if (_PS_VERSION_ >  '1.7') {
+                if (_PS_VERSION_ > '1.7') {
                     $firstAttributeCombination = count($product->getAttributeCombinations()) > 0
                         ? (object) $product->getAttributeCombinations()[0]
                         : null;
@@ -112,35 +115,36 @@ class TrustpilotViewLoader
                 $productUrl = $this->context->link->getPageLink('index', true);
             }
             $productlink = $productUrl;
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Unable to get product link';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
             $message = 'Unable to get product link';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
 
         try {
             $landinglink = $this->context->link->getPageLink('index', true);
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Unable to get landing page link';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
             $message = 'Unable to get landing page link';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
 
-        $urls =  [
+        $urls = [
             'landing' => $landinglink,
             'category' => $categorylink,
             'product' => $productlink,
         ];
         $customPageUrls = json_decode(TrustpilotConfig::getInstance()->getConfigValues('page_urls'));
         $urls = (object) array_merge((array) $customPageUrls, (array) $urls);
+
         return base64_encode(json_encode($urls));
     }
 
@@ -151,7 +155,8 @@ class TrustpilotViewLoader
         if ($custom_trustboxes) {
             return $custom_trustboxes;
         }
-        return "";
+
+        return '';
     }
 
     public function getFirstProduct()
@@ -164,6 +169,7 @@ class TrustpilotViewLoader
         $firstProduct = $products[0];
         $product_id = $firstProduct['id_product'];
         $product = new Product($product_id, false, $lang);
+
         return $product;
     }
 
@@ -174,7 +180,8 @@ class TrustpilotViewLoader
             return '';
         }
         $sku = $this->orders->getAttribute($product, null, 'skuSelector', $this->getLanguageId());
-        $skus  = TRUSTPILOT_PRODUCT_ID_PREFIX . $product->id . ',' . $sku;
+        $skus = TRUSTPILOT_PRODUCT_ID_PREFIX . $product->id . ',' . $sku;
+
         return $skus;
     }
 
@@ -183,28 +190,28 @@ class TrustpilotViewLoader
         $product = $this->getFirstProduct();
         if (!empty($product)) {
             return $product->name;
-        } else {
-            return '';
         }
+
+        return '';
+
     }
 
     private function getDomainName($base_url)
     {
-        $protocol = (!empty($_SERVER['HTTPS']) &&
-            $_SERVER['HTTPS'] !== 'off' ||
-            (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ||
-            Tools::usingSecureMode() ? "https:" : "http:";
+        $protocol = (!empty($_SERVER['HTTPS'])
+            && $_SERVER['HTTPS'] !== 'off'
+            || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443))
+            || Tools::usingSecureMode() ? 'https:' : 'http:';
         $domainName = $protocol . $base_url;
+
         return $domainName;
     }
 
     private function getLanguageId()
     {
-        if (!empty($this->context->language) && !empty($this->context->language->id)) {
-            return $this->context->language->id;
-        } else {
-            return $this->context->cookie->id_lang;
-        }
+        return !empty($this->context->language->id)
+            ? (int) $this->context->language->id
+            : (int) Configuration::get('PS_LANG_DEFAULT');
     }
 
     public function getProductIdentificationOptions()
@@ -230,6 +237,7 @@ class TrustpilotViewLoader
         foreach ($productAttrs as $productAttr) {
             array_push($attr, $productAttr['name']);
         }
+
         return $attr;
     }
 }

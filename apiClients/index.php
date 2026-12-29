@@ -1,8 +1,11 @@
 <?php
+
 /**
  * Trustpilot directory guard.
  *
- * @license https://opensource.org/licenses/OSL-3.0
+ * @author    Arte e Informatica
+ * @copyright 2026 Arte e Informatica
+ * @license   https://opensource.org/licenses/OSL-3.0
  */
 header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
 header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');

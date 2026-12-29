@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -10,13 +11,13 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-include_once TP_PATH_ROOT . '/orders.php';
+include_once __DIR__ . '/orders.php';
 
 class TrustpilotTrustbox
 {
     public $orders;
 
-    protected static $instance = null;
+    protected static $instance;
 
     protected $products;
 
@@ -26,6 +27,7 @@ class TrustpilotTrustbox
         if (null == self::$instance) {
             self::$instance = new self($context);
         }
+
         return self::$instance;
     }
 
@@ -37,6 +39,7 @@ class TrustpilotTrustbox
     public function isPage($page_name)
     {
         $controller_name = Tools::getValue('controller');
+
         return $controller_name == $page_name;
     }
 
@@ -47,6 +50,9 @@ class TrustpilotTrustbox
 
     public function loadTrustboxes($settings, $langId)
     {
+        if (!($settings instanceof stdClass)) {
+            return (object) ['trustboxes' => []];
+        }
         if (!empty($settings->trustboxes) && is_array($settings->trustboxes)) {
             $currentUrl = $this->getCurrentUrl();
             $includeSku = $this->isPage('product');
@@ -54,19 +60,19 @@ class TrustpilotTrustbox
 
             if ($this->isPage('product')) {
                 $loadedTrustboxes = array_merge(
-                    (array)$this->loadPageTrustboxes(
+                    (array) $this->loadPageTrustboxes(
                         $settings,
                         'product',
                         $langId,
                         true
                     ),
-                    (array)$loadedTrustboxes
+                    (array) $loadedTrustboxes
                 );
             }
             if ($this->isPage('category')) {
                 $loadedTrustboxes = array_merge(
-                    (array)$this->loadPageTrustboxes($settings, 'category', $langId),
-                    (array)$loadedTrustboxes
+                    (array) $this->loadPageTrustboxes($settings, 'category', $langId),
+                    (array) $loadedTrustboxes
                 );
                 if ($this->repeatData($loadedTrustboxes)) {
                     $settings->categoryProductsData = $this->products;
@@ -74,16 +80,18 @@ class TrustpilotTrustbox
             }
             if ($this->isPage('index')) {
                 $loadedTrustboxes = array_merge(
-                    (array)$this->loadPageTrustboxes($settings, 'landing', $langId),
-                    (array)$loadedTrustboxes
+                    (array) $this->loadPageTrustboxes($settings, 'landing', $langId),
+                    (array) $loadedTrustboxes
                 );
             }
             if (count($loadedTrustboxes) > 0) {
                 $settings->trustboxes = $loadedTrustboxes;
+
                 return $settings;
             }
         }
         $settings->trustboxes = [];
+
         return $settings;
     }
 
@@ -94,6 +102,7 @@ class TrustpilotTrustbox
                 return true;
             }
         }
+
         return false;
     }
 
@@ -113,10 +122,11 @@ class TrustpilotTrustbox
         }
         foreach (array_unique($ids) as $productId) {
             try {
+                $customer = Context::getContext()->customer;
                 $variationSkus = $variationIds = [];
                 $product = new Product((int) $productId, false, (int) $langId);
                 if (!Validate::isLoadedObject($product) || !$product->active || !$product->isAssociatedToShop()
-                    || !$product->checkAccess((int) Context::getContext()->cookie->id_customer)) {
+                    || !$product->checkAccess(isset($customer->id) ? (int) $customer->id : 0)) {
                     continue;
                 }
 
@@ -124,34 +134,32 @@ class TrustpilotTrustbox
                 $sku = $this->orders->getAttribute($product, null, 'skuSelector', $langId);
 
                 $combinations = $product->getAttributeCombinations($langId);
-                if (isset($combinations)) {
-                    foreach ($combinations as $combination) {
-                        array_push($variationIds, $combination['id_product_attribute']);
-                        $filledSkuSelector = $skuSelector != 'none' && $skuSelector != '';
-                        $variationSku = $filledSkuSelector && array_key_exists($skuSelector, $combination)
-                            ? $combination[$skuSelector]
-                            : '';
-                        if (isset($variationSku) && $variationSku != '') {
-                            array_push($variationSkus, $variationSku);
-                        }
+                foreach ($combinations as $combination) {
+                    array_push($variationIds, $combination['id_product_attribute']);
+                    $filledSkuSelector = $skuSelector != 'none' && $skuSelector != '';
+                    $variationSku = $filledSkuSelector && array_key_exists($skuSelector, $combination)
+                        ? $combination[$skuSelector]
+                        : '';
+                    if (isset($variationSku) && $variationSku != '') {
+                        array_push($variationSkus, $variationSku);
                     }
                 }
                 array_push($productList, [
-                    "sku" => $sku,
-                    "id" => $id,
-                    "variationIds" => $variationIds,
-                    "variationSkus" => $variationSkus,
-                    "productUrl" => $product->getLink() ?: '',
-                    "name" => $product->name,
+                    'sku' => $sku,
+                    'id' => $id,
+                    'variationIds' => $variationIds,
+                    'variationSkus' => $variationSkus,
+                    'productUrl' => $product->getLink() ?: '',
+                    'name' => $product->name,
                 ]);
-            } catch (\Throwable $e) {
+            } catch (Exception $e) {
                 $message = 'Problems getting product details';
                 Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-                Module::getInstanceByName('trustpilot')->logError($e, $message);
-            } catch (\Exception $e) {
+                Trustpilot::reportError($e, $message);
+            } catch (Throwable $e) {
                 $message = 'Problems getting product details';
                 Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-                Module::getInstanceByName('trustpilot')->logError($e, $message);
+                Trustpilot::reportError($e, $message);
             }
         }
 
@@ -183,6 +191,7 @@ class TrustpilotTrustbox
                 }
             }
         }
+
         return implode(',', array_unique($skus, SORT_STRING));
     }
 
@@ -192,7 +201,7 @@ class TrustpilotTrustbox
         $config = TrustpilotConfig::getInstance();
         $skuSelector = $config->getFromMasterSettings('skuSelector');
         foreach ($settings->trustboxes as $trustbox) {
-            if (!isset($trustbox->page, $trustbox->enabled) || !is_string($trustbox->page)) {
+            if (!($trustbox instanceof stdClass) || !isset($trustbox->page, $trustbox->enabled) || !is_string($trustbox->page)) {
                 continue;
             }
             if ((rtrim($trustbox->page, '/') == $page || $this->checkCustomPage($trustbox->page, $page))
@@ -216,16 +225,17 @@ class TrustpilotTrustbox
                 array_push($data, $trustbox);
             }
         }
+
         return $data;
     }
 
     private function checkCustomPage($tbPage, $page)
     {
-        return (
-            $tbPage == strtolower(base64_encode($page . '/')) ||
-            $tbPage == strtolower(base64_encode($page)) ||
-            $tbPage == strtolower(base64_encode(rtrim($page, '/')))
-        );
+        return
+            $tbPage == strtolower(base64_encode($page . '/'))
+            || $tbPage == strtolower(base64_encode($page))
+            || $tbPage == strtolower(base64_encode(rtrim($page, '/')))
+        ;
     }
 
     private function getProductId()
@@ -237,10 +247,11 @@ class TrustpilotTrustbox
 
     private function getCurrentUrl()
     {
-        $protocol = (!empty($_SERVER['HTTPS']) &&
-            $_SERVER['HTTPS'] !== 'off' ||
-            (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ||
-            Tools::usingSecureMode() ? "https:" : "http:";
+        $protocol = (!empty($_SERVER['HTTPS'])
+            && $_SERVER['HTTPS'] !== 'off'
+            || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443))
+            || Tools::usingSecureMode() ? 'https:' : 'http:';
+
         return $protocol . '//' . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
     }
 }

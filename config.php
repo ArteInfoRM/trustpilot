@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -10,7 +11,7 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-include_once TP_PATH_ROOT . '/globals.php';
+include_once __DIR__ . '/globals.php';
 
 class TrustpilotConfig
 {
@@ -25,33 +26,34 @@ class TrustpilotConfig
     public $is_from_marketplace;
     public $trustbox_preview_url;
 
-    protected static $instance = null;
+    protected static $instance;
 
     public static function getInstance()
     {
         if (null == self::$instance) {
-            self::$instance = new self;
+            self::$instance = new self();
         }
+
         return self::$instance;
     }
 
     private function __construct()
     {
-        $this->settings_prefix        = 'tp_';
-        $this->version                = TRUSTPILOT_PLUGIN_VERSION;
-        $this->apiUrl                 = TRUSTPILOT_API_URL;
-        $this->script_url             = TRUSTPILOT_SCRIPT_URL;
-        $this->widget_script_url      = TRUSTPILOT_WIDGET_SCRIPT_URL;
-        $this->preview_script_url     = TRUSTPILOT_PREVIEW_SCRIPT_URL;
-        $this->preview_css_url        = TRUSTPILOT_PREVIEW_CSS_URL;
-        $this->integration_app_url    = TRUSTPILOT_INTEGRATION_APP_URL;
-        $this->is_from_marketplace    = TRUSTPILOT_IS_FROM_MARKETPLACE;
-        $this->trustbox_preview_url   = TRUSTPILOT_TRUSTBOX_PREVIEW_URL;
+        $this->settings_prefix = 'tp_';
+        $this->version = TRUSTPILOT_PLUGIN_VERSION;
+        $this->apiUrl = TRUSTPILOT_API_URL;
+        $this->script_url = TRUSTPILOT_SCRIPT_URL;
+        $this->widget_script_url = TRUSTPILOT_WIDGET_SCRIPT_URL;
+        $this->preview_script_url = TRUSTPILOT_PREVIEW_SCRIPT_URL;
+        $this->preview_css_url = TRUSTPILOT_PREVIEW_CSS_URL;
+        $this->integration_app_url = TRUSTPILOT_INTEGRATION_APP_URL;
+        $this->is_from_marketplace = TRUSTPILOT_IS_FROM_MARKETPLACE;
+        $this->trustbox_preview_url = TRUSTPILOT_TRUSTBOX_PREVIEW_URL;
     }
 
     public function getConfigValues($key, $skipCache = false, $context_scope = Shop::CONTEXT_SHOP)
     {
-        switch ((int)$context_scope) {
+        switch ((int) $context_scope) {
             case Shop::CONTEXT_ALL:
                 $config = Configuration::getGlobalValue($this->settings_prefix . $key);
                 break;
@@ -62,6 +64,7 @@ class TrustpilotConfig
                 $config = $skipCache ? $this->get($key) : Configuration::get($this->settings_prefix . $key);
                 break;
         }
+
         return $config ? $config : $this->getDefaultConfigValues($key);
     }
 
@@ -81,41 +84,45 @@ class TrustpilotConfig
             }
 
             if (!is_null($idShop)) {
-                $sql = $sql . ' AND `id_shop` =' . (int)($idShop);
+                $sql = $sql . ' AND `id_shop` =' . (int) ($idShop);
             }
 
             if (!is_null($idShopGroup)) {
-                $sql = $sql . ' AND `id_shop_group` = ' . (int)($idShopGroup);
+                $sql = $sql . ' AND `id_shop_group` = ' . (int) ($idShopGroup);
             }
         }
 
         $result = Db::getInstance()->GetRow($sql);
+
         return $result ? $result['value'] : false;
     }
 
     public function setConfigValues($key, $value, $context_scope = Shop::CONTEXT_SHOP)
     {
-        switch ((int)$context_scope) {
+        switch ((int) $context_scope) {
             case Shop::CONTEXT_ALL:
                 if (Configuration::updateGlobalValue($this->settings_prefix . $key, $value)) {
                     return $value;
                 }
+
                 return false;
             case Shop::CONTEXT_GROUP:
                 if (Configuration::updateValue(
                     $this->settings_prefix . $key,
                     $value,
-                    null,
-                    (int)Shop::getContextShopGroupID(),
+                    false,
+                    (int) Shop::getContextShopGroupID(),
                     0
                 )) {
                     return $value;
                 }
+
                 return false;
             default:
                 if (Configuration::updateValue($this->settings_prefix . $key, $value)) {
                     return $value;
                 }
+
                 return false;
         }
     }
@@ -123,6 +130,7 @@ class TrustpilotConfig
     public function getFromMasterSettings($key)
     {
         $config = json_decode($this->getConfigValues('master_settings'));
+
         return $config->{$key};
     }
 
@@ -135,6 +143,7 @@ class TrustpilotConfig
         Configuration::deleteByName($this->settings_prefix . 'failed_orders');
         Configuration::deleteByName($this->settings_prefix . 'custom_trustboxes');
         Configuration::deleteByName($this->settings_prefix . 'page_urls');
+
         return true;
     }
 
@@ -173,6 +182,7 @@ class TrustpilotConfig
         if ($config[$key]) {
             return $config[$key];
         }
+
         return false;
     }
 
@@ -204,6 +214,7 @@ class TrustpilotConfig
                 }
             }
         }
+
         return $result;
     }
 
@@ -215,7 +226,7 @@ class TrustpilotConfig
     public function getShopFromContext(&$id_group_shop, &$id_shop)
     {
         if (method_exists('Shop', 'retrieveContext')) {
-            list($shopID, $shopGroupID) = Shop::retrieveContext();
+            list($shopID, $shopGroupID) = call_user_func(['Shop', 'retrieveContext']);
             if (is_null($id_shop)) {
                 $id_shop = $shopID;
             }
@@ -224,8 +235,8 @@ class TrustpilotConfig
                 $id_group_shop = $shopGroupID;
             }
 
-            $id_shop = (int)$id_shop;
-            $id_group_shop = (int)$id_group_shop;
+            $id_shop = (int) $id_shop;
+            $id_group_shop = (int) $id_group_shop;
         }
     }
 }

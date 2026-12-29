@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -47,43 +48,42 @@ class TrustpilotPastOrders
                 $post_batch = $this->getInvitationsForPeriod($period_in_days, $collect_product_data, $pageId);
                 while ($post_batch) {
                     set_time_limit(30);
-                    $batch = null;
-                    if (!is_null($post_batch)) {
-                        $batch['invitations'] = $post_batch;
+                    $batch = [];
+                    $batch['invitations'] = $post_batch;
+                    $batch['type'] = $collect_product_data;
+                    $response = $this->trustpilot_api->postBatchInvitations($key, $batch);
+                    $code = $this->handleTrustpilotResponse($response, $batch);
+                    if ($code == 202) {
+                        $collect_product_data = WITH_PRODUCT_DATA;
+                        $batch['invitations'] = $this->getInvitationsForPeriod(
+                            $period_in_days,
+                            $collect_product_data,
+                            $pageId
+                        );
                         $batch['type'] = $collect_product_data;
                         $response = $this->trustpilot_api->postBatchInvitations($key, $batch);
                         $code = $this->handleTrustpilotResponse($response, $batch);
-                        if ($code == 202) {
-                            $collect_product_data = WITH_PRODUCT_DATA;
-                            $batch['invitations'] = $this->getInvitationsForPeriod(
-                                $period_in_days,
-                                $collect_product_data,
-                                $pageId
-                            );
-                            $batch['type'] = $collect_product_data;
-                            $response = $this->trustpilot_api->postBatchInvitations($key, $batch);
-                            $code = $this->handleTrustpilotResponse($response, $batch);
-                        }
-                        if ($code < 200 || $code > 202) {
-                            $this->setTrustpilotField('show_past_orders_initial', 'true');
-                            $this->setTrustpilotField('sync_in_progress', 'false');
-                            $this->setTrustpilotField('past_orders', 0);
-                            $this->setTrustpilotField('failed_orders', '{}');
-                            return;
-                        }
+                    }
+                    if ($code < 200 || $code > 202) {
+                        $this->setTrustpilotField('show_past_orders_initial', 'true');
+                        $this->setTrustpilotField('sync_in_progress', 'false');
+                        $this->setTrustpilotField('past_orders', 0);
+                        $this->setTrustpilotField('failed_orders', '{}');
+
+                        return;
                     }
                     $pageId = $pageId + 1;
                     $post_batch = $this->getInvitationsForPeriod($period_in_days, $collect_product_data, $pageId);
                 }
             }
-        } catch (\Throwable $e) {
-            $message = 'Failed to sync past orders';
+        } catch (Exception $e) {
+            $message = 'Failed to sync past orders';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
-            $message = 'Failed to sync past orders';
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
+            $message = 'Failed to sync past orders';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
         $this->setTrustpilotField('sync_in_progress', 'false');
     }
@@ -123,18 +123,19 @@ class TrustpilotPastOrders
                     }
                     if ($code < 200 || $code > 202) {
                         $this->setTrustpilotField('sync_in_progress', 'false');
+
                         return;
                     }
                 }
             }
-        } catch (\Throwable $e) {
-            $message = 'Failed to sync past orders';
+        } catch (Exception $e) {
+            $message = 'Failed to sync past orders';
             Logger::addLog($message . 'Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
-            $message = 'Failed to sync past orders';
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
+            $message = 'Failed to sync past orders';
             Logger::addLog($message . 'Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
         $this->setTrustpilotField('sync_in_progress', 'false');
     }
@@ -144,14 +145,14 @@ class TrustpilotPastOrders
         $syncInProgress = $this->getTrustpilotField('sync_in_progress');
         $showInitial = $this->getTrustpilotField('show_past_orders_initial');
         if ($syncInProgress === 'false') {
-            $synced_orders = (int)$this->getTrustpilotField('past_orders');
+            $synced_orders = (int) $this->getTrustpilotField('past_orders');
             $failed_orders = json_decode($this->getTrustpilotField('failed_orders'));
 
             $failed_orders_result = [];
             foreach ($failed_orders as $key => $value) {
                 $item = [
                     'referenceId' => $key,
-                    'error' => $value
+                    'error' => $value,
                 ];
                 array_push($failed_orders_result, $item);
             }
@@ -161,18 +162,19 @@ class TrustpilotPastOrders
                     'synced' => $synced_orders,
                     'unsynced' => count($failed_orders_result),
                     'failed' => $failed_orders_result,
-                    'syncInProgress' => $syncInProgress === 'true',
+                    'syncInProgress' => false,
                     'showInitial' => $showInitial === 'true',
-                ]
-            ];
-        } else {
-            return [
-                'pastOrders' => [
-                    'syncInProgress' => $syncInProgress === 'true',
-                    'showInitial' => $showInitial === 'true',
-                ]
+                ],
             ];
         }
+
+        return [
+            'pastOrders' => [
+                'syncInProgress' => $syncInProgress === 'true',
+                'showInitial' => $showInitial === 'true',
+            ],
+        ];
+
     }
 
     private function getInvitationsForPeriod($period_in_days, $collect_product_data, $pageId)
@@ -180,12 +182,13 @@ class TrustpilotPastOrders
         $date = new DateTime();
         $timestap = time() - (86400 * $period_in_days);
         $args = [
-            'date_created' => "> '" . ($date->setTimestamp($timestap)->format('Y-m-d H:i:s') ) . "'",
+            'date_created' => "> '" . ($date->setTimestamp($timestap)->format('Y-m-d H:i:s')) . "'",
             'limit' => 20,
             'paged' => $pageId,
-            'past_order_statuses' => TrustpilotConfig::getInstance()->getFromMasterSettings('pastOrderStatuses')
+            'past_order_statuses' => TrustpilotConfig::getInstance()->getFromMasterSettings('pastOrderStatuses'),
         ];
         $order_ids = $this->getPastOrdersIds($args);
+
         return $this->getInvitationsByOrderIds($collect_product_data, $order_ids);
     }
 
@@ -205,9 +208,10 @@ class TrustpilotPastOrders
     {
         $db_prefix = _DB_PREFIX_;
         $query = "SELECT o.id_order FROM {$db_prefix}orders o
-          WHERE o.reference IN (\"" . implode('","', array_map('pSQL', $order_refs)) . "\")
-        ";
+          WHERE o.reference IN (\"" . implode('","', array_map('pSQL', $order_refs)) . '")
+        ';
         $order_ids = Db::getInstance()->ExecuteS($this->appendShopFiltersToQuery($query));
+
         return $this->getInvitationsByOrderIds($collect_product_data, $order_ids);
     }
 
@@ -224,9 +228,9 @@ class TrustpilotPastOrders
     private function getPastOrdersIds($args)
     {
         $orders = [];
-        $limit = (int)$args['limit'];
+        $limit = (int) $args['limit'];
         $offset = ($args['limit'] * $args['paged']) - $args['limit'];
-        $date_created = stripslashes( pSQL($args['date_created']) );
+        $date_created = stripslashes(pSQL($args['date_created']));
         if (empty($args['past_order_statuses']) || !is_array($args['past_order_statuses'])) {
             return [];
         }
@@ -239,6 +243,7 @@ class TrustpilotPastOrders
         $query = $query . " ORDER BY o.id_order LIMIT {$offset}, {$limit}";
 
         $orders = Db::getInstance()->ExecuteS($query);
+
         return $orders;
     }
 
@@ -260,7 +265,7 @@ class TrustpilotPastOrders
 
     private function handleTrustpilotResponse($response, $post_batch)
     {
-        $synced_orders = (int)$this->getTrustpilotField('past_orders');
+        $synced_orders = (int) $this->getTrustpilotField('past_orders');
         $failed_orders = json_decode($this->getTrustpilotField('failed_orders'));
 
         $data = [];
@@ -286,6 +291,7 @@ class TrustpilotPastOrders
             $this->saveSyncedOrders($synced_orders, $succeeded_orders);
             $this->saveFailedOrders($failed_orders, $succeeded_orders, $data);
         }
+
         return $response['code'];
     }
 
@@ -296,16 +302,18 @@ class TrustpilotPastOrders
             foreach ($array as $row) {
                 array_push($newarr, $row->{$column});
             }
+
             return $newarr;
-        } else {
-            return array_column($array, $column);
         }
+
+        return array_column($array, $column);
+
     }
 
     private function saveSyncedOrders($synced_orders, $new_orders)
     {
         if (count($new_orders) > 0) {
-            $synced_orders = (int)($synced_orders + count($new_orders));
+            $synced_orders = (int) ($synced_orders + count($new_orders));
             $this->setTrustpilotField('past_orders', $synced_orders);
         }
     }

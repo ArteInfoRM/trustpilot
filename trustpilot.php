@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  * Modified by Arte e Informatica in 2026. See THIRD-PARTY-NOTICES.md.
@@ -6,7 +7,6 @@
  *  @author    Trustpilot
  *  @copyright Trustpilot
  *  @license   https://opensource.org/licenses/OSL-3.0
- *
  */
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -43,11 +43,11 @@ class Trustpilot extends Module
 
     public function __construct()
     {
-        $this->name                   = 'trustpilot';
-        $this->version                = '2.50.881';
-        $this->tab                    = 'checkout';
-        $this->author                 = 'Trustpilot';
-        $this->need_instance          = 0;
+        $this->name = 'trustpilot';
+        $this->version = '2.50.881';
+        $this->tab = 'checkout';
+        $this->author = 'Trustpilot';
+        $this->need_instance = 0;
         $this->ps_versions_compliancy = [
             'min' => '1.5',
             'max' => _PS_VERSION_,
@@ -55,7 +55,7 @@ class Trustpilot extends Module
         if (_PS_VERSION_ <= '1.7') {
             $this->ps_versions_compliancy['max'] = '1.7';
         }
-        $this->bootstrap  = true;
+        $this->bootstrap = true;
 
         $this->httpClient = new TrustpilotHttpClient(TrustpilotConfig::getInstance()->apiUrl);
         $this->trustpilotPluginStatus = new TrustpilotPluginStatus();
@@ -105,6 +105,7 @@ class Trustpilot extends Module
                 $moduleTab->delete();
             }
         }
+
         return true;
     }
 
@@ -125,8 +126,9 @@ class Trustpilot extends Module
     {
         $this->uninstallTabs();
         $config = TrustpilotConfig::getInstance();
-        return  $config->deleteConfigValues() &&
-            parent::uninstall();
+
+        return $config->deleteConfigValues()
+            && parent::uninstall();
     }
 
     public function getContent()
@@ -143,17 +145,17 @@ class Trustpilot extends Module
     {
         if (!$this->active) {
             Logger::addLog('Trustpilot module: Skipping trustpilot script rendering. Module is not active', 2);
+
             return;
         }
 
         $config = TrustpilotConfig::getInstance();
         $trustbox = TrustpilotTrustbox::getInstance($this->context);
         $trustbox_settings = $config->getFromMasterSettings('trustbox');
-        $this->context->smarty->compile_check = true;
         $this->context->smarty->assign(
             [
                 'script_url' => $config->script_url,
-                'key' =>  $config->getFromMasterSettings('general')->key,
+                'key' => $config->getFromMasterSettings('general')->key,
                 'widget_script_url' => $config->widget_script_url,
                 'preview_script_url' => $config->preview_script_url,
                 'preview_css_url' => $config->preview_css_url,
@@ -173,18 +175,19 @@ class Trustpilot extends Module
     {
         if (!$this->active) {
             Logger::addLog('Trustpilot module: Skipping trustpilot script rendering. Module is not active', 2);
+
             return;
         }
 
         $config = TrustpilotConfig::getInstance();
         $trustbox = TrustpilotTrustbox::getInstance($this->context);
         $trustbox_settings = $config->getFromMasterSettings('trustbox');
-        $this->context->smarty->compile_check = true;
         $this->context->smarty->assign(
             [
                 'trustbox_settings' => $trustbox->loadTrustboxes($trustbox_settings, $this->getLanguageId()),
             ]
         );
+
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'trustpilot/views/templates/hook/bottom.tpl');
     }
 
@@ -197,11 +200,13 @@ class Trustpilot extends Module
     {
         if (!$this->active) {
             Logger::addLog('Trustpilot module: Skipping invitation sending. Module is not active', 2);
+
             return;
         }
 
         if (!$this->isModuleConfigured()) {
             Logger::addLog('Trustpilot module: Skipping invitation sending. Trustpilot module is not configured.', 2);
+
             return;
         }
 
@@ -211,13 +216,14 @@ class Trustpilot extends Module
             Logger::addLog(
                 'Trustpilot module: Skipping invitation sending from confirmation page. Trustpilot module is disabled.'
             );
+
             return;
         }
 
         $orders = new TrustpilotOrders($this->context);
         $invitation = $orders->getInvitation($params, 'displayOrderConfirmation');
-        $mapped_invitation_trigger =
-            TrustpilotConfig::getInstance()->getFromMasterSettings('general')->mappedInvitationTrigger;
+        $mapped_invitation_trigger
+            = TrustpilotConfig::getInstance()->getFromMasterSettings('general')->mappedInvitationTrigger;
         if (!in_array(__TRUSTPILOTORDERCONFIRMED__, $mapped_invitation_trigger)) {
             $invitation['payloadType'] = 'OrderStatusUpdate';
         }
@@ -227,17 +233,16 @@ class Trustpilot extends Module
             $currency = new CurrencyCore($order->id_currency);
             $invitation['totalCost'] = $order->total_paid;
             $invitation['currency'] = $currency->iso_code;
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Unable to get order total cost';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
             $this->logError($e, $message);
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             $message = 'Unable to get order total cost';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
             $this->logError($e, $message);
         }
 
-        $this->context->smarty->compile_check = true;
         $this->context->smarty->assign(
             [
                 'invitation' => $invitation,
@@ -285,6 +290,7 @@ class Trustpilot extends Module
         try {
             if (!$this->active) {
                 Logger::addLog('Trustpilot module: Skipping invitation sending. Module is not active', 2);
+
                 return;
             }
 
@@ -293,6 +299,7 @@ class Trustpilot extends Module
                     'Trustpilot module: Skipping invitation sending. Trustpilot module is not configured.',
                     2
                 );
+
                 return;
             }
 
@@ -302,6 +309,7 @@ class Trustpilot extends Module
                 Logger::addLog(
                     'Trustpilot module: Skipping invitation sending from backend. Trustpilot module is disabled.'
                 );
+
                 return;
             }
 
@@ -310,7 +318,7 @@ class Trustpilot extends Module
             $orders = new TrustpilotOrders($this->context);
             $invitation = $orders->getInvitation($params, $hook, false);
             if (in_array(
-                (string)$params['newOrderStatus']->id,
+                (string) $params['newOrderStatus']->id,
                 $config->getFromMasterSettings('general')->mappedInvitationTrigger
             )) {
                 $response = $this->httpClient->postInvitation($key, $invitation);
@@ -323,11 +331,11 @@ class Trustpilot extends Module
                 $invitation['payloadType'] = 'OrderStatusUpdate';
                 $this->httpClient->postInvitation($key, $invitation);
             }
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Trustpilot module: Unable to process order status change event';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 3);
             $this->logError($e, $message);
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             $message = 'Trustpilot module: Unable to process order status change event';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 3);
             $this->logError($e, $message);
@@ -354,7 +362,7 @@ class Trustpilot extends Module
             'displayOrderConfirmation',
             'displayHeader',
             version_compare(_PS_VERSION_, '1.7', '<') ? 'postUpdateOrderStatus' : 'actionOrderHistoryAddAfter',
-            'displayBackOfficeHeader'
+            'displayBackOfficeHeader',
         ];
         $hooks_v17 = ['displayBeforeBodyClosingTag', 'filterProductSearch']; // v1.7 +
         $hooks_v16 = ['displayFooter'];                                      // v1.6 and older
@@ -362,10 +370,12 @@ class Trustpilot extends Module
         foreach ($hooks as $hook) {
             if ($hook !== 'actionOrderHistoryAddAfter' && !Hook::getIdByName($hook)) {
                 Logger::addLog('Trustpilot module: ' . $hook . ' hook was not found', 2);
+
                 return false;
             }
             if (!$this->registerHook($hook)) {
                 Logger::addLog('Trustpilot module: Failed to register ' . $hook . ' hook', 2);
+
                 return false;
             }
         }
@@ -385,20 +395,28 @@ class Trustpilot extends Module
 
     private function getDomainName($base_url)
     {
-        $protocol = (!empty($_SERVER['HTTPS']) &&
-            $_SERVER['HTTPS'] !== 'off' ||
-            (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ||
-            Tools::usingSecureMode() ? "https:" : "http:";
+        $protocol = (!empty($_SERVER['HTTPS'])
+            && $_SERVER['HTTPS'] !== 'off'
+            || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443))
+            || Tools::usingSecureMode() ? 'https:' : 'http:';
         $domainName = $protocol . $base_url;
+
         return $domainName;
     }
 
     private function getLanguageId()
     {
-        if (!empty($this->context->language) && !empty($this->context->language->id)) {
-            return $this->context->language->id;
-        } else {
-            return $this->context->cookie->id_lang;
+        return !empty($this->context->language->id)
+            ? (int) $this->context->language->id
+            : (int) Configuration::get('PS_LANG_DEFAULT');
+    }
+
+    /** Forward diagnostics only when the module instance is available. */
+    public static function reportError($exception, $description)
+    {
+        $module = Module::getInstanceByName('trustpilot');
+        if ($module instanceof self) {
+            $module->logError($exception, $description);
         }
     }
 
@@ -411,13 +429,13 @@ class Trustpilot extends Module
                 'platform' => 'PrestaShop',
                 'version' => $this->version,
                 'method' => $this->getMethodName($e),
-                'variables' => []
+                'variables' => [],
             ];
             $this->httpClient->postLog($log);
-        } catch (\Throwable $ex) {
+        } catch (Exception $ex) {
             $exception = 'Trustpilot module: Unable to log error. Error: ' . $ex->getMessage();
             Logger::addLog($exception, 3);
-        } catch (\Exception $ex) {
+        } catch (Throwable $ex) {
             $exception = 'Trustpilot module: Unable to log error. Error: ' . $ex->getMessage();
             Logger::addLog($exception, 3);
         }
@@ -432,6 +450,7 @@ class Trustpilot extends Module
                 return $firstNode['function'];
             }
         }
+
         return '';
     }
 }

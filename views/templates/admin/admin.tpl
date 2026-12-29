@@ -8,7 +8,7 @@
 {literal}<div tabindex="0" style="outline: none">
     {/literal}<form id="trustpilot-commands" method="post" action="{$trustpilot_ajax_url|escape:'html':'UTF-8'}" hidden></form>{literal}
     <script type="text/javascript" data-keepinline="true">
-        let trustpilot_integration_app_url = '{/literal}{$integration_app_url|escape:'javascript'}{literal}';
+        let trustpilot_integration_app_url = '{/literal}{$integration_app_url|escape:'javascript':'UTF-8'}{literal}';
         let trustpilot_ajax_url = document.getElementById('trustpilot-commands').action;
     </script>
     <script type="text/javascript" src="{/literal}{$admin_js_dir|escape:'html':'UTF-8'}{literal}"></script>

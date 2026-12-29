@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -10,7 +11,7 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
-include_once TP_PATH_ROOT . '/config.php';
+include_once __DIR__ . '/config.php';
 
 if (!defined('TP_PATH_ROOT')) {
     define('TP_PATH_ROOT', dirname(__FILE__));
@@ -27,9 +28,10 @@ class TrustpilotPluginStatus
 
         if ($plugin_status && in_array($host, $plugin_status->blockedDomains)) {
             return $plugin_status->pluginStatus;
-        } else {
-            return self::SUCCESSFUL_STATUS;
         }
+
+        return self::SUCCESSFUL_STATUS;
+
     }
 
     public static function setPluginStatus($status, $blockedDomains)
@@ -41,6 +43,6 @@ class TrustpilotPluginStatus
         ];
         $config->setConfigValues('plugin_status', json_encode($plugin_status));
         $isSucces = ((int) $status === self::SUCCESSFUL_STATUS);
-        Logger::addLog('Plugin status changed to ' . ($isSucces ? 'enabled': 'disabled'), 2);
+        Logger::addLog('Plugin status changed to ' . ($isSucces ? 'enabled' : 'disabled'), 2);
     }
 }

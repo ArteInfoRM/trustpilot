@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -14,22 +15,21 @@ require_once dirname(__FILE__) . '/../../trustpilot.php';
 
 class TrustpilotTabController extends AdminController
 {
-    /** @var Trustpilot */
+    /** @var Trustpilot|false */
     public $module;
 
     public function __construct()
     {
         parent::__construct();
         $this->bootstrap = true;
-        $this->module = Module::getInstanceByName('trustpilot');
-        $this->lang = (!isset($this->context->cookie) || !is_object($this->context->cookie)) ?
-            (int)Configuration::get('PS_LANG_DEFAULT') : (int)$this->context->cookie->id_lang;
+        $module = Module::getInstanceByName('trustpilot');
+        $this->module = $module instanceof Trustpilot ? $module : false;
     }
 
     /** Render the same settings as the module manager. */
     public function renderList()
     {
-        return $this->module->getContent();
+        return $this->module ? $this->module->getContent() : '';
     }
 
     /** Use the employee session and the native admin token for privileged commands. */

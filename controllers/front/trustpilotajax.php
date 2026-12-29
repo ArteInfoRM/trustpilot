@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -22,7 +23,7 @@ class TrustpilotTrustpilotAjaxModuleFrontController extends ModuleFrontControlle
             exit;
         }
         parse_str($decoded, $query);
-        if (!isset($query['action'], $query['products']) || $query['action'] !== 'get_category_product_info'
+        if (!($this->module instanceof Trustpilot) || !isset($query['action'], $query['products']) || $query['action'] !== 'get_category_product_info'
             || !is_string($query['products'])) {
             header('HTTP/1.1 400 Bad Request');
             exit;

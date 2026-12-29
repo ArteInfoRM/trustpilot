@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -26,7 +27,7 @@ class TrustpilotOrders
     {
         $this->context = $context;
         $this->orderKeyName = 'order';
-        if (_PS_VERSION_ <  '1.7') {
+        if (_PS_VERSION_ < '1.7') {
             $this->orderKeyName = 'objOrder';
         }
     }
@@ -38,7 +39,7 @@ class TrustpilotOrders
         $orderStatusName = null;
 
         if (isset($params['id_order'])) {
-            $order = new Order((int)$params['id_order']);
+            $order = new Order((int) $params['id_order']);
             if (isset($params['newOrderStatus'])) {
                 $orderStatusId = $params['newOrderStatus']->id;
                 $orderStatusName = $params['newOrderStatus']->name;
@@ -69,6 +70,7 @@ class TrustpilotOrders
             $invitation['productSkus'] = $this->getSkus($products);
             $invitation['products'] = $products;
         }
+
         return $invitation;
     }
 
@@ -76,11 +78,11 @@ class TrustpilotOrders
     {
         try {
             $past_orders = new TrustpilotPastOrders($this->context);
-            $synced_orders = (int)$past_orders->getTrustpilotField('past_orders');
+            $synced_orders = (int) $past_orders->getTrustpilotField('past_orders');
             $failed_orders = json_decode($past_orders->getTrustpilotField('failed_orders'));
 
             if ($response['code'] == 201) {
-                $synced_orders = (int)($synced_orders) + 1;
+                $synced_orders = (int) ($synced_orders) + 1;
                 $past_orders->setTrustpilotField('past_orders', $synced_orders);
                 if (isset($failed_orders->{$order['referenceId']})) {
                     unset($failed_orders->{$order['referenceId']});
@@ -90,14 +92,14 @@ class TrustpilotOrders
                 $failed_orders->{$order['referenceId']} = base64_encode('Automatic invitation sending failed');
                 $past_orders->setTrustpilotField('failed_orders', json_encode($failed_orders));
             }
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Unable to update past orders';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
             $message = 'Unable to update past orders';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
     }
 
@@ -109,7 +111,7 @@ class TrustpilotOrders
             'pluginVersion' => TrustpilotConfig::getInstance()->version,
             'orderStatusId' => $orderStatusId,
             'orderStatusName' => $orderStatusName,
-            'hook' => $hook
+            'hook' => $hook,
         ];
     }
 
@@ -117,16 +119,18 @@ class TrustpilotOrders
     {
         $products_array = [];
         $products = $order->getProducts();
-        $id_lang = (int)$this->context->language->id;
+        $id_lang = (int) $this->context->language->id;
         foreach ($products as $p) {
-            $product = new Product((int)$p['id_product'], true, $id_lang);
+            $product = new Product((int) $p['id_product'], true, $id_lang);
             $combinations = (isset($p['product_attribute_id']))
-                ? $product->getAttributeCombinationsById((int)$p['product_attribute_id'], $id_lang)
+                ? $product->getAttributeCombinationsById((int) $p['product_attribute_id'], $id_lang)
                 : [];
             $combination = count($combinations) > 0 ? (object) $combinations[0] : null;
-            $image = Image::getCover((int)$p['id_product']);
+            $image = Image::getCover((int) $p['id_product']);
             $product_link = $product->getLink();
-            $image_url = $this->context->link->getImageLink($product->link_rewrite, $image['id_image']);
+            $image_url = !empty($image['id_image'])
+                ? $this->context->link->getImageLink($product->link_rewrite, (int) $image['id_image'])
+                : '';
             $currency = new CurrencyCore($order->id_currency);
             $description = !empty($product->description) ? $product->description : $product->description_short;
             $images = $this->getProductImages($product, $combination, $id_lang);
@@ -155,7 +159,7 @@ class TrustpilotOrders
                         'description' => $product->meta_description,
                         'keywords' => $product->meta_keywords,
                     ],
-                    'manufacturer' => $product->manufacturer_name ? (string)($product->manufacturer_name) : null,
+                    'manufacturer' => $product->manufacturer_name ? (string) ($product->manufacturer_name) : null,
                 ]
             );
         }
@@ -184,51 +188,58 @@ class TrustpilotOrders
                 return $feature['value'];
             }
         }
+
         return '';
     }
 
     private function getEmail($order)
     {
         if (!empty($order->id_customer)) {
-            $customer = new Customer((int)$order->id_customer);
+            $customer = new Customer((int) $order->id_customer);
+
             return $customer->email;
         } elseif (!empty($this->context->customer->email)) {
             return $this->context->customer->email;
         } elseif (!empty($this->context->cookie->email)) {
             return $this->context->cookie->email;
-        } else {
-            try {
-                $id_order = (int)$order->id;
-                $sql = '
+        }
+        try {
+            $id_order = (int) $order->id;
+            $sql = '
                 SELECT email
                 FROM `' . _DB_PREFIX_ . 'orders` as po
                 left join  `' . _DB_PREFIX_ . 'customer` as pc
                 on po.id_customer = pc.id_customer
                 WHERE `id_order` = \'' . $id_order . '\'';
-                $email = Db::getInstance()->getValue($sql);
-                return $email;
-            } catch (\Throwable $e) {
-                $message = 'Failed to get customer email';
-                Module::getInstanceByName('trustpilot')->logError($e, $message);
-                return false;
-            } catch (\Exception $e) {
-                $message = 'Failed to get customer email';
-                Module::getInstanceByName('trustpilot')->logError($e, $message);
-                return false;
-            }
+            $email = Db::getInstance()->getValue($sql);
+
+            return $email;
+        } catch (Exception $e) {
+            $message = 'Failed to get customer email';
+            Trustpilot::reportError($e, $message);
+
+            return false;
+        } catch (Throwable $e) {
+            $message = 'Failed to get customer email';
+            Trustpilot::reportError($e, $message);
+
+            return false;
         }
+
     }
 
     private function getCustomerName($order)
     {
         if (!empty($order->id_customer)) {
-            $customer = new Customer((int)$order->id_customer);
+            $customer = new Customer((int) $order->id_customer);
+
             return $customer->firstname . ' ' . $customer->lastname;
         } elseif (!empty($this->context->customer->firstname) && !empty($this->context->customer->lastname)) {
             return $this->context->customer->firstname . ' ' . $this->context->customer->lastname;
-        } else {
-            return $this->context->cookie->customer_firstname . ' ' . $this->context->cookie->customer_lastname;
         }
+
+        return $this->context->cookie->customer_firstname . ' ' . $this->context->cookie->customer_lastname;
+
     }
 
     private function getSkus($products)
@@ -237,6 +248,7 @@ class TrustpilotOrders
         foreach ($products as $product) {
             array_push($skus, $product['sku']);
         }
+
         return $skus;
     }
 
@@ -248,28 +260,29 @@ class TrustpilotOrders
             foreach ($productCategoriesFull as $category) {
                 array_push($categories, $category['name']);
             }
-        } catch (\Throwable $e) {
+        } catch (Exception $e) {
             $message = 'Problems getting product categories';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
-        } catch (\Exception $e) {
+            Trustpilot::reportError($e, $message);
+        } catch (Throwable $e) {
             $message = 'Problems getting product categories';
             Logger::addLog($message . ' Error: ' . $e->getMessage(), 2);
-            Module::getInstanceByName('trustpilot')->logError($e, $message);
+            Trustpilot::reportError($e, $message);
         }
+
         return $categories;
     }
-
 
     // For backward compatibility with PS < 1.7.0.0
     // Ref: https://github.com/PrestaShop/PrestaShop/blob/develop/classes/ImageType.php#L174
     private function getFormattedName($name)
     {
-        if (method_exists("ImageType", "getFormattedName")) {
+        if (method_exists('ImageType', 'getFormattedName')) {
             return ImageType::getFormattedName($name);
-        } else {
-            return ImageType::getFormatedName($name);
         }
+
+        return ImageType::getFormatedName($name);
+
     }
 
     private function getProductImages($product, $combination, $id_lang)
@@ -304,6 +317,7 @@ class TrustpilotOrders
             );
             array_push($images, $imagePath);
         }
+
         return $images;
     }
 
@@ -317,6 +331,7 @@ class TrustpilotOrders
         if ($remove_breaks) {
             $string = preg_replace('/[\r\n\t ]+/', ' ', $string);
         }
+
         return trim($string);
     }
 }

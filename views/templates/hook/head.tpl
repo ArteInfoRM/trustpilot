@@ -7,13 +7,13 @@
  *}
 {literal}
 <script type="text/javascript" data-keepinline="true">
-    var trustpilot_script_url = '{/literal}{$script_url|escape:'javascript'}{literal}';
-    var trustpilot_key = '{/literal}{$key|escape:'javascript'}{literal}';
-    var trustpilot_widget_script_url = '{/literal}{$widget_script_url|escape:'javascript'}{literal}';
-    var trustpilot_integration_app_url = '{/literal}{$integration_app_url|escape:'javascript'}{literal}';
-    var trustpilot_preview_css_url = '{/literal}{$preview_css_url|escape:'javascript'}{literal}';
-    var trustpilot_preview_script_url = '{/literal}{$preview_script_url|escape:'javascript'}{literal}';
-    var trustpilot_ajax_url = '{/literal}{$trustpilot_ajax_url|escape:'javascript'}{literal}';
+    var trustpilot_script_url = '{/literal}{$script_url|escape:'javascript':'UTF-8'}{literal}';
+    var trustpilot_key = '{/literal}{$key|escape:'javascript':'UTF-8'}{literal}';
+    var trustpilot_widget_script_url = '{/literal}{$widget_script_url|escape:'javascript':'UTF-8'}{literal}';
+    var trustpilot_integration_app_url = '{/literal}{$integration_app_url|escape:'javascript':'UTF-8'}{literal}';
+    var trustpilot_preview_css_url = '{/literal}{$preview_css_url|escape:'javascript':'UTF-8'}{literal}';
+    var trustpilot_preview_script_url = '{/literal}{$preview_script_url|escape:'javascript':'UTF-8'}{literal}';
+    var trustpilot_ajax_url = '{/literal}{$trustpilot_ajax_url|escape:'javascript':'UTF-8'}{literal}';
     var trustpilot_trustbox_settings = {/literal}{$trustbox_settings|@json_encode:15 nofilter};{* Module data encoded as JSON with HTML delimiters and quotes hex-escaped. *}{literal}
 </script>
 <script type="text/javascript" src="{/literal}{$register_js_dir|escape:'html':'UTF-8'}{literal}"></script>

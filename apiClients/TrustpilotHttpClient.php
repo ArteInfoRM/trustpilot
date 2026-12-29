@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Trustpilot Module
  *
@@ -24,8 +25,8 @@ class TrustpilotHttpClient
 
     public function post($url, $data)
     {
-        $httpRequest = "POST";
-        $origin = (Tools::usingSecureMode() && Configuration::get('PS_SSL_ENABLED'))
+        $httpRequest = 'POST';
+        $origin = (Tools::usingSecureMode() && Configuration::get('PS_SSL_ENABLED') && defined('_PS_BASE_URL_SSL_'))
             ? _PS_BASE_URL_SSL_
             : _PS_BASE_URL_;
 
@@ -79,6 +80,7 @@ class TrustpilotHttpClient
                 'code' => $code,
             ];
         }
+
         return $this->post($url, $data);
     }
 
@@ -107,6 +109,7 @@ class TrustpilotHttpClient
         if (is_object($responseData) || is_array($responseData)) {
             $response['data'] = $responseData;
         }
+
         return $response;
     }
 
@@ -151,6 +154,7 @@ class TrustpilotHttpClient
         if (!empty($params) && is_array($params)) {
             $url .= '?' . http_build_query($params);
         }
+
         return $url;
     }
 }

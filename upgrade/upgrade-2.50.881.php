@@ -1,8 +1,11 @@
 <?php
+
 /**
  * Trustpilot compatibility changes.
  *
- * @license https://opensource.org/licenses/OSL-3.0
+ * @author    Arte e Informatica
+ * @copyright 2026 Arte e Informatica
+ * @license   https://opensource.org/licenses/OSL-3.0
  */
 if (!defined('_PS_VERSION_')) {
     exit;

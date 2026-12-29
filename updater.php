@@ -1,9 +1,11 @@
 <?php
+
 /**
  * Trustpilot Module
  *
- * @author Trustpilot
- * @license https://opensource.org/licenses/OSL-3.0
+ * @author    Trustpilot
+ * @copyright Trustpilot
+ * @license   https://opensource.org/licenses/OSL-3.0
  *
  * This inert file replaces the legacy downloader during in-place upgrades.
  */
