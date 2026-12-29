@@ -50,8 +50,11 @@ class Trustpilot extends Module
         $this->need_instance          = 0;
         $this->ps_versions_compliancy = [
             'min' => '1.5',
-            'max' => _PS_VERSION_ > '1.7' ? _PS_VERSION_ : '1.7'
+            'max' => _PS_VERSION_,
         ];
+        if (_PS_VERSION_ <= '1.7') {
+            $this->ps_versions_compliancy['max'] = '1.7';
+        }
         $this->bootstrap  = true;
 
         $this->httpClient = new TrustpilotHttpClient(TrustpilotConfig::getInstance()->apiUrl);
