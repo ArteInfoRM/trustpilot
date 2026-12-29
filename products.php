@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *

@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -50,7 +49,7 @@ class TrustpilotTrustbox
 
     public function loadTrustboxes($settings, $langId)
     {
-        if (!($settings instanceof stdClass)) {
+        if (!$settings instanceof stdClass) {
             return (object) ['trustboxes' => []];
         }
         if (!empty($settings->trustboxes) && is_array($settings->trustboxes)) {
@@ -126,7 +125,7 @@ class TrustpilotTrustbox
                 $variationSkus = $variationIds = [];
                 $product = new Product((int) $productId, false, (int) $langId);
                 if (!Validate::isLoadedObject($product) || !$product->active || !$product->isAssociatedToShop()
-                    || !$product->checkAccess(isset($customer->id) ? (int) $customer->id : 0)) {
+                    || !$product->checkAccess($customer instanceof Customer ? (int) $customer->id : 0)) {
                     continue;
                 }
 

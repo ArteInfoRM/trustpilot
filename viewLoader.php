@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -193,7 +192,6 @@ class TrustpilotViewLoader
         }
 
         return '';
-
     }
 
     private function getDomainName($base_url)

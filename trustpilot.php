@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  * Modified by Arte e Informatica in 2026. See THIRD-PARTY-NOTICES.md.

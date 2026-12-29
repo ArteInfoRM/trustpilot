@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -84,14 +83,8 @@ class TrustpilotHttpClient
         return $this->post($url, $data);
     }
 
-    public function request(
-        $url,
-        $httpRequest,
-        $origin,
-        $data = null,
-        $params = [],
-        $timeout = self::HTTP_REQUEST_TIMEOUT
-    ) {
+    public function request($url, $httpRequest, $origin, $data = null, $params = [], $timeout = self::HTTP_REQUEST_TIMEOUT)
+    {
         $ch = curl_init();
         $this->setCurlOptions($ch, $httpRequest, $data, $timeout, $origin);
         $url = $this->buildParams($url, $params);

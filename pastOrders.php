@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -174,7 +173,6 @@ class TrustpilotPastOrders
                 'showInitial' => $showInitial === 'true',
             ],
         ];
-
     }
 
     private function getInvitationsForPeriod($period_in_days, $collect_product_data, $pageId)
@@ -182,7 +180,7 @@ class TrustpilotPastOrders
         $date = new DateTime();
         $timestap = time() - (86400 * $period_in_days);
         $args = [
-            'date_created' => "> '" . ($date->setTimestamp($timestap)->format('Y-m-d H:i:s')) . "'",
+            'date_created' => "> '" . $date->setTimestamp($timestap)->format('Y-m-d H:i:s') . "'",
             'limit' => 20,
             'paged' => $pageId,
             'past_order_statuses' => TrustpilotConfig::getInstance()->getFromMasterSettings('pastOrderStatuses'),
@@ -284,7 +282,7 @@ class TrustpilotPastOrders
             $succeeded_orders = array_filter(
                 $post_batch['invitations'],
                 function ($invitation) use ($failed_order_ids) {
-                    return !(in_array($invitation['referenceId'], $failed_order_ids));
+                    return !in_array($invitation['referenceId'], $failed_order_ids);
                 }
             );
 
@@ -307,7 +305,6 @@ class TrustpilotPastOrders
         }
 
         return array_column($array, $column);
-
     }
 
     private function saveSyncedOrders($synced_orders, $new_orders)

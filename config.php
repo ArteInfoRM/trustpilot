@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -84,11 +83,11 @@ class TrustpilotConfig
             }
 
             if (!is_null($idShop)) {
-                $sql = $sql . ' AND `id_shop` =' . (int) ($idShop);
+                $sql = $sql . ' AND `id_shop` =' . (int) $idShop;
             }
 
             if (!is_null($idShopGroup)) {
-                $sql = $sql . ' AND `id_shop_group` = ' . (int) ($idShopGroup);
+                $sql = $sql . ' AND `id_shop_group` = ' . (int) $idShopGroup;
             }
         }
 

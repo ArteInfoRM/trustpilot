@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -31,7 +30,6 @@ class TrustpilotPluginStatus
         }
 
         return self::SUCCESSFUL_STATUS;
-
     }
 
     public static function setPluginStatus($status, $blockedDomains)

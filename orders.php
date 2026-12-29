@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Trustpilot Module
  *
@@ -82,7 +81,7 @@ class TrustpilotOrders
             $failed_orders = json_decode($past_orders->getTrustpilotField('failed_orders'));
 
             if ($response['code'] == 201) {
-                $synced_orders = (int) ($synced_orders) + 1;
+                $synced_orders = (int) $synced_orders + 1;
                 $past_orders->setTrustpilotField('past_orders', $synced_orders);
                 if (isset($failed_orders->{$order['referenceId']})) {
                     unset($failed_orders->{$order['referenceId']});
@@ -225,7 +224,6 @@ class TrustpilotOrders
 
             return false;
         }
-
     }
 
     private function getCustomerName($order)
@@ -239,7 +237,6 @@ class TrustpilotOrders
         }
 
         return $this->context->cookie->customer_firstname . ' ' . $this->context->cookie->customer_lastname;
-
     }
 
     private function getSkus($products)
@@ -282,7 +279,6 @@ class TrustpilotOrders
         }
 
         return ImageType::getFormatedName($name);
-
     }
 
     private function getProductImages($product, $combination, $id_lang)
