@@ -1,0 +1,13 @@
+/dist/
+*.zip
+/config*.xml
+*.log
+.env*
+*.sql
+*.pem
+*.key
+/node_modules/
+.DS_Store
+.idea/
+.vscode/
+.php-cs-fixer.cache
